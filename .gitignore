@@ -1,0 +1,16 @@
+# Binaries and other temporary files
+[Bb]in/
+[Oo]bj/
+
+# NuGet packages
+*.nupkg
+
+# Visual Studio files
+.vs/
+
+# User-specific settings (local to your machine)
+*.user
+*.suo
+
+# Environment variables/secrets
+appsettings.Development.json

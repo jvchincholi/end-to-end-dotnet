@@ -1,0 +1,6 @@
+@end_to_end_dotnet_HostAddress = http://localhost:5182
+
+GET {{end_to_end_dotnet_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classic Login Example</title>
+    <style>
+        /* Minimal CSS for presentation */
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-container { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); width: 300px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        .message { margin-top: 20px; padding: 10px; border-radius: 4px; }
+        .success { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <h2>User Login</h2>
+    
+    <form id="loginForm" onsubmit="handleLogin(event)">
+        
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input id="username" type="text" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" type="password" required>
+        </div>
+
+        <button type="submit">Log In</button>
+    </form>
+
+    <div id="message" class="message" style="display: none;"></div>
+</div>
+
+<script>
+    // NOTE: Replace 'http://localhost:8080' with your K8s Service/Ingress URL later
+    // The Dockerfile will expose port 80, but this URL needs to be the API URL.
+    const API_BASE_URL = 'http://localhost:5182'; 
+
+    async function handleLogin(event) {
+        event.preventDefault(); // Stop the form from causing a page reload
+        
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const messageDiv = document.getElementById('message');
+
+        const loginPayload = {
+            username: username,
+            password: password
+        };
+        
+        messageDiv.style.display = 'none';
+        
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(loginPayload)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // HTTP 200 OK
+                messageDiv.className = 'message success';
+                messageDiv.innerHTML = `<strong>Success!</strong> ${data.message}`;
+                // Optional: Store token (data.token) here and redirect
+            } else if (response.status === 401) {
+                // HTTP 401 Unauthorized (from your .NET API)
+                messageDiv.className = 'message error';
+                messageDiv.innerHTML = `<strong>Error:</strong> Invalid credentials.`;
+            } else {
+                // Other server errors
+                messageDiv.className = 'message error';
+                messageDiv.innerHTML = `<strong>Error:</strong> ${data.message || 'An unknown error occurred.'}`;
+            }
+            
+        } catch (error) {
+            // Network errors or API unreachable
+            messageDiv.className = 'message error';
+            messageDiv.innerHTML = '<strong>Network Error:</strong> Could not connect to the API.';
+        } finally {
+            messageDiv.style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
