@@ -1,13 +1,30 @@
+// 1. USING STATEMENTS (Top of file)
+using Microsoft.SemanticKernel;
+// You need this for the extension methods to work:
+using Microsoft.SemanticKernel.Connectors.Google;
+
 // The Top-Level Statements feature removes the need for a static void Main(string[] args) method
 // and class Program, making this file the entry point.
 
-// 1. Build the Web Application
+// 2. Build the Web Application
 var builder = WebApplication.CreateBuilder(args);
 
+// 3. REGISTER SERVICES (DI, Controllers, Swagger, etc.)
 // Add services to the container.
 // This is typically where you would add Authentication services (JWT Bearer, etc.)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// 4. BUILD THE SEMANTIC KERNEL
+var kernel = Kernel.CreateBuilder()
+    // This method is now available after installing the Google connector package.
+    .AddGoogleAIGeminiChatCompletion( 
+        modelId: "gemini-2.5-flash", 
+        apiKey: Environment.GetEnvironmentVariable("GEMINI_API_KEY")!)
+    .Build();
+
+// 5. REGISTER SKILLS/PLUGINS (Use the Kernel object)
+kernel.ImportPluginFromType<EmployeeSkills>();
 
 // **********************************************
 // NOTE: CORS Configuration for Classic HTML/JS Frontend
@@ -28,8 +45,15 @@ builder.Services.AddCors(options =>
                   .AllowAnyMethod();
         });
 });
-
-var app = builder.Build();
+// 6. BUILD THE APPLICATION - This is where 'app' is defined!
+var app = builder.Build(); // The 'app' variable is now in scope from here on.
+// --- ENDPOINT FOR TESTING THE SKILL (Temporary) ---
+app.MapGet("/api/salary-test/{name}", (string name) =>
+{
+    // Directly call the C# method using the registered skill class
+    return EmployeeSkills.GetSalary(name);
+});
+//.WithOpenApi();
 
 // Enable serving static files from the wwwroot folder
 app.UseStaticFiles();
