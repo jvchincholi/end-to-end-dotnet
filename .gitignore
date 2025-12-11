@@ -14,3 +14,5 @@
 
 # Environment variables/secrets
 appsettings.Development.json
+# Exclude Minikube executable
+minikube-darwin-amd64
