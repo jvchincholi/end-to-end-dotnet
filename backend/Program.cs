@@ -2,37 +2,25 @@
 using Microsoft.SemanticKernel;
 // You need this for the extension methods to work:
 using Microsoft.SemanticKernel.Connectors.Google;
+using Microsoft.SemanticKernel.Planning.Handlebars;
+using Microsoft.SemanticKernel.Functions; // or similar - let's check the docs for v1.x
+using Microsoft.SemanticKernel.PromptTemplates.Handlebars; // Often contains execution methods
 
-// The Top-Level Statements feature removes the need for a static void Main(string[] args) method
-// and class Program, making this file the entry point.
-
-// 2. Build the Web Application
 var builder = WebApplication.CreateBuilder(args);
-
-// 3. REGISTER SERVICES (DI, Controllers, Swagger, etc.)
-// Add services to the container.
-// This is typically where you would add Authentication services (JWT Bearer, etc.)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-// 4. BUILD THE SEMANTIC KERNEL
 var kernel = Kernel.CreateBuilder()
-    // This method is now available after installing the Google connector package.
     .AddGoogleAIGeminiChatCompletion( 
         modelId: "gemini-2.5-flash", 
         apiKey: Environment.GetEnvironmentVariable("GEMINI_API_KEY")!)
     .Build();
-
-// 5. REGISTER SKILLS/PLUGINS (Use the Kernel object)
 kernel.ImportPluginFromType<EmployeeSkills>();
-
-// **********************************************
-// NOTE: CORS Configuration for Classic HTML/JS Frontend
-// **********************************************
-// This is crucial for allowing your static HTML page to communicate with this API.
+#pragma warning disable SKEXP0060
+var planner = new HandlebarsPlanner();
+#pragma warning restore SKEXP0060
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(name: "AllowFrontendApp",
+    /*options.AddPolicy(name: "AllowSpecificOrigin",
        policy =>
         {
             // 1. Local testing address (e.g., if you open the HTML file directly or use a simple server)
@@ -43,19 +31,48 @@ builder.Services.AddCors(options =>
                                "http://your.aws.frontend.url") // Add your K8s Ingress URL later
                   .AllowAnyHeader()
                   .AllowAnyMethod();
-        });
+        });*/
+        options.AddPolicy(name: "AllowAllOrigins",
+                      policy  =>
+                      {
+                          // Allow any origin, header, and method for testing (CORS fix)
+                          policy.AllowAnyOrigin()
+                                .AllowAnyHeader()
+                                .AllowAnyMethod();
+                      });
 });
-// 6. BUILD THE APPLICATION - This is where 'app' is defined!
-var app = builder.Build(); // The 'app' variable is now in scope from here on.
-// --- ENDPOINT FOR TESTING THE SKILL (Temporary) ---
-app.MapGet("/api/salary-test/{name}", (string name) =>
-{
-    // Directly call the C# method using the registered skill class
-    return EmployeeSkills.GetSalary(name);
-});
-//.WithOpenApi();
+var app = builder.Build();
+// ADDED: 2. Apply CORS policy before authorization and endpoint mapping
+app.UseCors("AllowAllOrigins");
+// app.MapGet("/api/plan-test", async () =>
+// {
+//     var goal = "What is Sara Smith's salary? Then, write a one-sentence summary of the result.";
+    
+// #pragma warning disable SKEXP0060
+//     // 1. Generate the plan
+//     var plan = await planner.CreatePlanAsync(kernel, goal);
+    
+//     // 2. Execute the plan using the plan object's own InvokeAsync method.
+//     // We must declare the correct return type: FunctionResult.
+//     var result = await plan.InvokeAsync(kernel); 
+    
+//     // 3. Extract the final string value.
+//     string finalAnswer = result.ToString();
+// #pragma warning restore SKEXP0060
 
-// Enable serving static files from the wwwroot folder
+//     return Results.Ok(new { Goal = goal, FinalResult = finalAnswer });
+// });
+
+app.MapGet("/api/simple-invoke", async () =>
+{
+    var prompt = "What is the capital of France?";
+    
+    // Use the simplest core execution method: Kernel.InvokePromptAsync
+    var result = await kernel.InvokePromptAsync<string>(prompt);
+    
+    return Results.Ok(new { Prompt = prompt, Answer = result });
+});
+
 app.UseStaticFiles();
 
 // 2. Configure the HTTP Request Pipeline
@@ -81,7 +98,7 @@ app.MapPost("/api/auth/login", (LoginRequest loginRequest) =>
     if (loginRequest is not null)
     {
         // Simple verification for demonstration
-        if (loginRequest.Username == "user" && loginRequest.Password == "password123")
+        if (loginRequest.Username == "user" && loginRequest.Password == "pwd")
         {
             // Use Results.Ok for a clean, typed HTTP 200 response
             return Results.Ok(new { message = "Login successful", token = "fake_jwt_token" });

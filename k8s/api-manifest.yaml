@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dotnet-api-deployment
+  labels:
+    app: dotnet-api
+spec:
+  replicas: 3 # Start with 3 replicas for high availability
+  selector:
+    matchLabels:
+      app: dotnet-api
+  template:
+    metadata:
+      labels:
+        app: dotnet-api
+    spec:
+      containers:
+      - name: dotnet-api
+        # Jenkins will replace the ':latest' tag with the specific build tag (e.g., :build-10)
+        # image: <AWS_ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/dotnet-repo:latest
+        # api-manifest.yaml snippet
+        image: end-to-end-dotnet:latest # <-- FIXED IMAGE NAME
+        imagePullPolicy: Never        # <-- CRUCIAL ADDITION
+        env: # <--- ADD THIS BLOCK
+        - name: GEMINI_API_KEY # Use the exact name your .NET code expects
+          value: "AIzaSyCaNAX9F_SP8WXdveLKtjWo2aZYxicCvRk" # REPLACE THIS WITH
+        ports:
+        - containerPort: 8080 # Must match the port exposed in the Dockerfile
+        resources:
+          limits: # Set limits to prevent runaway resource consumption
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service # Frontend JS will call 'http://api-service:8080/...'
+spec:
+  selector:
+    app: dotnet-api
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP # Internal service: only reachable by other pods in the cluster

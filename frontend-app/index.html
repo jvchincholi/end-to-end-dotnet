@@ -44,7 +44,12 @@
 <script>
     // NOTE: Replace 'http://localhost:8080' with your K8s Service/Ingress URL later
     // The Dockerfile will expose port 80, but this URL needs to be the API URL.
-    const API_BASE_URL = 'http://localhost:5182'; 
+    //const API_BASE_URL = 'http://localhost:5182'; 
+
+    // In frontend/index.html
+    //  const API_BASE_URL = 'http://localhost:5182'; 
+    // New: Use the internal Kubernetes service name (DNS resolution handles this in K8s)
+     const API_BASE_URL = 'http://api-service:8080';
 
     async function handleLogin(event) {
         event.preventDefault(); // Stop the form from causing a page reload

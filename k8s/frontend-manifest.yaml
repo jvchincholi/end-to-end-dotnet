@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  labels:
+    app: static-frontend
+spec:
+  replicas: 2 
+  selector:
+    matchLabels:
+      app: static-frontend
+  template:
+    metadata:
+      labels:
+        app: static-frontend
+    spec:
+      containers:
+      - name: static-frontend
+        # Jenkins will replace the ':latest' tag
+        # image: <AWS_ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/frontend-repo:latest
+        # api-manifest.yaml snippet
+        image: frontend-repo:latest
+        imagePullPolicy: Never        # <-- CRUCIAL ADDITION
+        ports:
+        - containerPort: 80 # Must match the port exposed in the Dockerfile (Nginx default)
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+# frontend-manifest.yaml snippet
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  selector:
+    app: static-frontend
+  ports:
+    - protocol: TCP
+      port: 80 # The port the AWS Load Balancer listens on (public)
+      targetPort: 80 # The port the container is listening on (internal)
+  type: NodePort # Crucial: AWS will automatically provision an Elastic Load Balancer (ELB)

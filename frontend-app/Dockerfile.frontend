@@ -1,0 +1,16 @@
+# STAGE 1: Use a lightweight Nginx image to serve the static content
+FROM nginx:alpine
+
+# Remove default Nginx welcome page index.html
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copy your static HTML/JS/CSS files into the Nginx serving directory.
+# Assuming the index.html and assets are in a folder named 'frontend-app'
+# NOTE: The path '/usr/share/nginx/html' is the default serving directory for Nginx.
+COPY frontend-app/ /usr/share/nginx/html/
+
+# Expose port 80 (Standard HTTP port for Nginx inside the container)
+EXPOSE 80
+
+# The default Nginx command starts the server
+CMD ["nginx", "-g", "daemon off;"]
